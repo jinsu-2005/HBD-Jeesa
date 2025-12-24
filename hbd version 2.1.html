@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Jeesa 🎂</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #000; /* simplified background since WebGL covers it */
+    overflow: hidden;
+    color: white;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+/* 🌌 BIG GLOW BACKGROUND - Kept for depth behind transparent parts */
+body::before,
+body::after {
+    content: '';
+    position: absolute;
+    width: 90vw;
+    height: 90vw;
+    border-radius: 50%;
+    filter: blur(150px);
+    opacity: 0.55;
+    animation: glowMove 20s ease-in-out infinite alternate;
+    z-index: 0;
+}
+body::before {
+    background: #ff6b6b;
+    top: -35%;
+    left: -30%;
+}
+body::after {
+    background: #4ecdc4;
+    bottom: -40%;
+    right: -35%;
+    animation-delay: 7s;
+}
+@keyframes glowMove {
+    from { transform: scale(1); }
+    to { transform: scale(1.25); }
+}
+
+/* ✨ STARS - DOM Elements */
+.star {
+    position: absolute;
+    background: radial-gradient(circle, white, transparent);
+    border-radius: 50%;
+    animation: twinkle 3s infinite ease-in-out;
+    z-index: 2; /* Moved up slightly to sit on top of canvas */
+}
+@keyframes twinkle {
+    0%,100% { opacity: 0.3; }
+    50% { opacity: 1; }
+}
+
+/* 🎆 FIREWORK CANVAS */
+#fireworks {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    /* pointer-events: none; removed to allow mouse interaction if desired by shader */
+}
+
+/* 🎈 BALLOONS */
+.balloon {
+    position: absolute;
+    bottom: -160px;
+    width: 60px;
+    height: 80px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), transparent 35%),
+        radial-gradient(circle at 60% 70%, rgba(0,0,0,0.25), transparent 60%);
+    animation: float3d linear infinite;
+    z-index: 2;
+}
+.balloon::after {
+    content: '';
+    position: absolute;
+    width: 2px;
+    height: 45px;
+    background: rgba(255,255,255,0.7);
+    left: 50%;
+    top: 80px;
+}
+@keyframes float3d {
+    from { transform: translateY(0) translateX(0) rotate(-3deg); }
+    to { transform: translateY(-120vh) translateX(50px) rotate(4deg); }
+}
+
+/* 🧊 GLASS CARD */
+.container {
+    position: relative;
+    z-index: 5;
+    max-width: 90%;
+    width: 450px;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: #fff;
+    padding: 2rem;
+    border-radius: 28px;
+    text-align: center;
+    box-shadow:
+        0 0 50px rgba(255,107,107,0.25),
+        inset 0 0 20px rgba(255,255,255,0.15);
+}
+
+/* 💓 PHOTO HEARTBEAT */
+.photo-frame {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid #ff6b6b;
+    margin: 0 auto 1.5rem;
+    animation: heartbeat 2.2s ease-in-out infinite;
+}
+@keyframes heartbeat {
+    0%,100% {
+        transform: scale(1);
+        box-shadow: 0 0 20px rgba(255,107,107,0.6);
+    }
+    50% {
+        transform: scale(1.06);
+        box-shadow: 0 0 45px rgba(255,107,107,0.9);
+    }
+}
+
+.photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+h1 { color: #ffb3b3; margin: 0.5rem 0; font-size: 2rem; }
+h2 { color: #7fffd4; font-weight: 400; margin-bottom: 1.5rem; }
+
+p {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    min-height: 100px;
+}
+
+button {
+    margin-top: 1rem;
+    padding: 14px 30px;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(45deg,#ff6b6b,#ff8e8e);
+    color: white;
+    font-size: 1.1rem;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.2s ease;
+}
+button:hover { transform: scale(1.1); }
+button:active { transform: scale(0.95); }
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworks"></canvas>
+<audio id="music" src="birthday.mp3" loop></audio>
+
+<div class="container">
+    <div class="photo-frame">
+        <img src="IMG_20251224_201115.jpg" alt="Jeesa's Photo">
+    </div>
+
+    <h1>Happy Birthday 🎉</h1>
+    <h2>J Infant Jeesa 💖</h2>
+
+    <p id="msg">
+        Officially 19 today 😌<br>
+        Still short. Still cute. Still my little sister.<br>
+        But smarter, stronger, and cooler every year 💫<br>
+        Don’t eat all the cake… save *some* for me 😏🎂
+    </p>
+
+    <button id="magicBtn" onclick="celebrate()">Tap for Magic ✨</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+/* ✨ STARS (DOM - kept for extra depth) */
+const body=document.body;
+for(let i=0;i<50;i++){ /* Reduced count slightly as shader has stars too */
+    const s=document.createElement("div");
+    s.className="star";
+    const size=Math.random()*3+1;
+    s.style.width=s.style.height=size+"px";
+    s.style.left=Math.random()*100+"vw";
+    s.style.top=Math.random()*100+"vh";
+    s.style.animationDelay=Math.random()*3+"s";
+    body.appendChild(s);
+}
+
+/* 🎈 BALLOONS */
+for(let i=0;i<18;i++){
+    const b=document.createElement("div");
+    b.className="balloon";
+    b.style.left=Math.random()*100+"vw";
+    b.style.backgroundColor=`hsl(${Math.random()*360},70%,65%)`;
+    b.style.animationDuration=10+Math.random()*8+"s";
+    body.appendChild(b);
+}
+
+/* 🎆 WEBGL FIREWORKS SHADER REPLACEMENT */
+const canvas = document.getElementById('fireworks');
+const gl = canvas.getContext('webgl2');
+if (!gl) { alert('WebGL 2 required'); }
+
+const vs = `#version 300 es
+in vec2 a;
+void main(){ gl_Position=vec4(a,0,1); }`;
+
+const fs = `#version 300 es
+precision highp float;
+uniform vec3  iResolution;
+uniform float iTime;
+uniform vec4  iMouse;
+out vec4 fragColor;
+
+/* -----------  YOUR ORIGINAL SHADER  ------------ */
+#define rad(x) radians(x)
+#define np 50.
+#define snp 40.
+#define spawn 1
+#define trail 1
+
+vec2 N22(vec2 p){
+    vec3 a = fract(p.xyx*vec3(123.34, 234.34, 345.65));
+    a += dot(a, a+34.45);
+    return fract(vec2(a.x*a.y, a.y*a.z));
+}
+float hash(vec2 uv){
+    return fract(sin(dot(uv,vec2(154.45,64.548))) * 124.54); 
+}
+
+vec3 particle(vec2 st, vec2 p, float r, vec3 col){
+    float d = length(st-p);
+    d = smoothstep(r, r-2.0/iResolution.y, d);
+    return d*col;
+}
+vec3 burst(vec2 st, vec2 pos, float r, vec3 col, int heart) {
+    st -= pos;
+    if (heart==1) st.y -= sqrt(abs(st.x))*0.1;
+    r *=0.6*r;
+    return (r/dot(st, st))*col*0.6;
+}
+
+vec2 get_pos(vec2 u, vec2 a, vec2 p0, float t, float ang){
+    ang = rad(ang);
+    vec2 d = p0 + vec2(u.x*cos(ang), u.y*sin(ang))*t + 0.5*a*t*t;
+    return d;
+}
+vec2 get_velocity(vec2 u, vec2 a, float t, float ang){
+    ang = rad(ang);
+    return vec2(u.x*cos(ang), u.y*sin(ang)) + a*t;
+}
+
+void mainImage( out vec4 fragColor, in vec2 fragCoord ){
+    vec2 uv = (2.*fragCoord-iResolution.xy)/iResolution.y;
+    vec3 col = vec3(0.0);
+    float t = mod(iTime, 10.);
+    
+    float r = 0.04;
+    vec2 u = vec2(5.);
+    vec2 a = vec2(0.0, -9.8);
+    float ang = 75.0;
+
+    vec3 p1 = vec3(0.0);
+    
+    for (float i=0.; i<np; i++){
+        vec2 rand = N22(vec2(i));
+        vec2 ip = vec2(sin(15.*rand.x), -1.+r);
+        u = vec2(sin(5.*rand.x), 5.+sin(4.*rand.y));
+        float t1 = t-i/5.;
+        vec2 s = get_pos(u, a, ip, t1, ang);
+        vec2 v = get_velocity(u, a, t1, ang);
+        float Tf = 2.0*u.y*sin(rad(ang))/abs(a.y);
+        vec2 H = get_pos(u, a, ip, Tf/2.0, ang);
+        vec3 pcol = vec3(sin(22.*rand.x), sin(5.*rand.y), sin(1.*rand.x));
+
+        if (v.y<-0.5){ r=0.0; }
+        p1 += burst(uv, s, r, pcol, 0);
+
+        if (trail==1){
+            for (float k=4.0; k>0.0; k--){
+                vec2 strail = get_pos(u, a, ip, t1-(k*0.02), ang);
+                p1 += burst(uv, strail, v.y<-0.5?0.0:r-(k*0.006), pcol, 0);
+            }
+        }
+        
+        if (v.y<=0.0 && t1>=Tf/2.0 && spawn==1){
+            for (float j=0.0; j<snp; j++){
+                vec2 rand2 = N22(vec2(j));
+                float ang2 = (j*(360./snp));
+                r = 0.035;
+                r -= (t1-Tf*0.5)*0.04;
+                float x = cos(rad(ang2));
+                float y = sin(rad(ang2));
+                y = y + abs(x) * sqrt( (8.- abs(x))/50.0 );
+                vec2 heart = vec2(x*x + y*y)*(0.4/(t1*sqrt(t1)));
+                vec2 S = get_pos(heart, a*0.03, H, t1-(Tf/2.), ang2);
+                pcol = vec3(sin(8.*rand2.x), sin(6.*rand2.y), sin(2.*rand2.x));
+                p1 += burst(uv, S, max(0.0,r), pcol, 0);
+            }
+        } 
+    }
+    
+    float stars = pow(hash(uv),200.) * 0.5;
+    col = p1;
+    vec3 night = vec3(0.06, 0.02, 0.18)*vec3(uv.y*0.5+0.5)+vec3(stars)*vec3(uv.y*0.5+0.5);
+    col += night*(1.0-p1);
+    fragColor = vec4(col,1.0);
+}
+/* ----------------------------------------------- */
+
+void main(){ mainImage(fragColor, gl_FragCoord.xy); }
+`;
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+    console.error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'a');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, 0, 0, 0);
+
+const uni = {
+  res : gl.getUniformLocation(prog, 'iResolution'),
+  time: gl.getUniformLocation(prog, 'iTime'),
+  mouse: gl.getUniformLocation(prog, 'iMouse')
+};
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+let mx = 0, my = 0, mz = 0;
+canvas.addEventListener('mousemove', e => { mx = e.clientX; my = canvas.height - e.clientY; });
+canvas.addEventListener('mousedown', () => mz = 1);
+canvas.addEventListener('mouseup',   () => mz = 0);
+
+function frame(t) {
+  gl.uniform3f(uni.res, canvas.width, canvas.height, 1.0);
+  gl.uniform1f(uni.time, t * 0.001);
+  gl.uniform4f(uni.mouse, mx, my, mz, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* 🎉 CELEBRATE BUTTON LOGIC */
+function celebrate(){
+    document.getElementById("music").play().catch(()=>{});
+    confetti({particleCount:200,spread:120,origin:{y:0.6}});
+    document.getElementById("msg").innerHTML =
+    "Okay okay 😆<br><br>" +
+    "You’re not a kid anymore Jeesa...<br>" +
+    "But you’ll always be <b>my favorite person to tease</b> 💕<br>" +
+    "Stay happy, stay crazy, and never forget your annoying brother loves you a LOT 🥹❤️";
+    document.getElementById("magicBtn").style.display="none";
+}
+</script>
+
+</body>
+</html>
